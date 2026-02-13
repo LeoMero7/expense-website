@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة إدارة المصاريف</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  font-family:'Cairo',sans-serif;
+  margin:0;
+  background: linear-gradient(135deg,#4e73df,#8e44ad);
+  color:white;
+  padding:30px;
+}
+.container {max-width:900px;margin:auto;}
+.card {
+  background:rgba(255,255,255,0.1);
+  backdrop-filter:blur(15px);
+  padding:20px;
+  border-radius:20px;
+  margin-bottom:20px;
+}
+input,select,button {
+  width:100%;
+  padding:10px;
+  border-radius:10px;
+  border:none;
+  margin-bottom:10px;
+  font-family:'Cairo';
+}
+button {background:#00b894;color:white;font-weight:bold;cursor:pointer;}
+.expense-item {
+  display:flex;
+  justify-content:space-between;
+  padding:8px;
+  background:rgba(0,0,0,0.2);
+  border-radius:8px;
+  margin-bottom:5px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>💰 حاسبة المصاريف</h1>
+
+<div class="card">
+<select id="frequency">
+<option value="daily">يومي</option>
+<option value="weekly">أسبوعي</option>
+</select>
+
+<select id="category">
+<option>أكل</option>
+<option>مواصلات</option>
+<option>فواتير</option>
+<option>ترفيه</option>
+<option>أخرى</option>
+</select>
+
+<input type="number" id="amount" placeholder="ادخل المبلغ">
+<button onclick="addExpense()">إضافة</button>
+</div>
+
+<div class="card">
+<h3>الإجمالي الشهري: <span id="total">0</span> جنيه</h3>
+<div id="list"></div>
+<canvas id="chart"></canvas>
+</div>
+
+</div>
+
+<script>
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+function saveData(){
+localStorage.setItem("expenses",JSON.stringify(expenses));
+}
+
+function addExpense(){
+let freq=document.getElementById("frequency").value;
+let cat=document.getElementById("category").value;
+let amount=parseFloat(document.getElementById("amount").value);
+if(isNaN(amount)||amount<=0) return alert("ادخل مبلغ صحيح");
+
+let monthly=freq==="daily"?amount*30:amount*4;
+expenses.push({cat,amount:monthly});
+saveData();
+render();
+}
+
+function render(){
+let list=document.getElementById("list");
+list.innerHTML="";
+let total=0;
+expenses.forEach(e=>{
+total+=e.amount;
+list.innerHTML+=`<div class="expense-item"><span>${e.cat}</span><span>${e.amount} جنيه</span></div>`;
+});
+document.getElementById("total").innerText=total;
+updateChart();
+}
+
+function updateChart(){
+let categories={};
+expenses.forEach(e=>{
+categories[e.cat]=(categories[e.cat]||0)+e.amount;
+});
+let ctx=document.getElementById("chart");
+if(window.myChart) window.myChart.destroy();
+window.myChart=new Chart(ctx,{
+type:'doughnut',
+data:{
+labels:Object.keys(categories),
+datasets:[{
+data:Object.values(categories),
+backgroundColor:['#00b894','#0984e3','#6c5ce7','#fdcb6e','#d63031']
+}]
+}
+});
+}
+render();
+</script>
+
+</body>
+</html>
